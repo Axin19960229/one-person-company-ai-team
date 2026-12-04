@@ -15,6 +15,7 @@ jobs:
       - name: 创建状态标签
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh label create "status:new"        --color "d4c5f9" --description "新工单待拆解" --force
           gh label create "status:planned"    --color "bfd4f2" --description "已拆解派单" --force
