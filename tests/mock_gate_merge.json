@@ -1,0 +1,6 @@
+{
+  "action": "MERGE",
+  "pr": 2,
+  "reason": "DeepSeek verdict=PASS，三条 AC 均有证据，返工 1 轮未超上限",
+  "instructions": []
+}

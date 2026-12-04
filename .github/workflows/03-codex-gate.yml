@@ -1,0 +1,72 @@
+name: "03 · Codex 终审决策"
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  gate:
+    # 只响应机器人发出的 VERDICT，防止人工伪造结论触发自动合并
+    if: >-
+      contains(github.event.comment.body, 'type=VERDICT') &&
+      github.event.comment.user.login == 'github-actions[bot]' &&
+      github.event.issue.pull_request != null
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 统计返工轮次并生成决策
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CODEX_MODEL: ${{ vars.CODEX_MODEL }}
+          LLM_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          VERDICT_BODY: ${{ github.event.comment.body }}
+        run: |
+          REWORK_COUNT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq '[.[] | select(.body | contains("type=GATE") and contains("REWORK"))] | length')
+          {
+            printf '# DeepSeek 验收结论\n%s\n\n# 当前返工轮次\n%s\n' "$VERDICT_BODY" "$REWORK_COUNT"
+          } > /tmp/gate_input.md
+          python scripts/llm_call.py --provider openai \
+            --system-file prompts/codex-gate.md \
+            --user-file /tmp/gate_input.md > /tmp/gate.json
+          python -c "import json; d=json.load(open('/tmp/gate.json',encoding='utf-8')); assert d['action'] in ('MERGE','REWORK','ESCALATE')" || {
+            echo "Codex 决策输出异常"; cat /tmp/gate.json; exit 1; }
+
+      - name: 执行决策
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          {
+            printf '<!-- AI-MSG v1 | role=codex | type=GATE -->\n'
+            cat /tmp/gate.json
+          } > /tmp/comment.md
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --method POST -F body=@/tmp/comment.md
+          ACTION=$(python -c "import json;print(json.load(open('/tmp/gate.json',encoding='utf-8'))['action'])")
+          case "$ACTION" in
+            MERGE)
+              gh pr merge "$PR_NUMBER" --squash
+              gh pr edit "$PR_NUMBER" --remove-label "status:passed" --add-label "status:merged"
+              ;;
+            REWORK)
+              gh pr edit "$PR_NUMBER" --remove-label "status:rejected" --add-label "status:review"
+              gh pr comment "$PR_NUMBER" --body "@workbuddy 请按上方 GATE 意见返工后推送新 commit。"
+              ;;
+            ESCALATE)
+              gh pr edit "$PR_NUMBER" --add-label "status:escalated"
+              gh pr comment "$PR_NUMBER" --body "@owner 返工已达上限，请人工裁决。"
+              ;;
+          esac

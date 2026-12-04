@@ -1,0 +1,27 @@
+name: "00 · 初始化状态标签"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 创建状态标签
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create "status:new"        --color "d4c5f9" --description "新工单待拆解" --force
+          gh label create "status:planned"    --color "bfd4f2" --description "已拆解派单" --force
+          gh label create "status:in-progress" --color "fbca04" --description "执行中" --force
+          gh label create "status:review"     --color "d876e3" --description "待验收" --force
+          gh label create "status:passed"     --color "0e8a16" --description "验收通过" --force
+          gh label create "status:rejected"   --color "d93f0b" --description "验收失败待返工" --force
+          gh label create "status:merged"     --color "1d76db" --description "已合并" --force
+          gh label create "status:escalated"  --color "e11d21" --description "升级人工裁决" --force
+          echo "状态标签已创建"

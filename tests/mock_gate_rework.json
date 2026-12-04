@@ -1,0 +1,9 @@
+{
+  "action": "REWORK",
+  "pr": 2,
+  "reason": "DeepSeek verdict=FAIL，AC-2 无通过证据，返工轮次 0 未超上限",
+  "instructions": [
+    "在 tests/test_foo.py 增加 test_foo_none()，断言 foo(None) == 0",
+    "重新推送 commit 并更新 PR，等待 DeepSeek 复验"
+  ]
+}

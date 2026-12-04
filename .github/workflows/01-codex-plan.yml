@@ -1,0 +1,55 @@
+name: "01 · Codex 统筹拆解派单"
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  plan:
+    if: github.event.label.name == 'status:new'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Codex 生成拆解方案
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CODEX_MODEL: ${{ vars.CODEX_MODEL }}
+          LLM_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '# 工单标题\n%s\n\n# 工单正文\n%s\n' "$ISSUE_TITLE" "$ISSUE_BODY" > /tmp/issue.md
+          python scripts/llm_call.py --provider openai \
+            --system-file prompts/codex-planner.md \
+            --user-file /tmp/issue.md > /tmp/plan.json
+          python -c "import json,sys; json.load(open('/tmp/plan.json',encoding='utf-8'))" || {
+            echo "Codex 输出不是合法 JSON"; cat /tmp/plan.json; exit 1; }
+          {
+            echo 'PLAN<<JSON_EOF_9f3a'
+            cat /tmp/plan.json
+            echo 'JSON_EOF_9f3a'
+          } >> "$GITHUB_OUTPUT"
+        id: plan
+
+      - name: 回写 PLAN 并改状态
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          {
+            printf '<!-- AI-MSG v1 | role=codex | type=PLAN -->\n'
+            cat /tmp/plan.json
+          } > /tmp/comment.md
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}/comments" \
+            --method POST -F body=@/tmp/comment.md
+          gh issue edit "$ISSUE_NUMBER" \
+            --remove-label "status:new" --add-label "status:planned"

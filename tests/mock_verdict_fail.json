@@ -1,0 +1,11 @@
+{
+  "verdict": "FAIL",
+  "pr": 2,
+  "checks": [
+    {"id": "AC-1", "result": "PASS", "evidence": "src/foo.py:7 对 None 返回 0"},
+    {"id": "AC-2", "result": "FAIL", "evidence": "tests/test_foo.py 仅含 1 个用例，缺空输入用例"},
+    {"id": "AC-3", "result": "PASS", "evidence": "diff 中无 import 新增"}
+  ],
+  "summary": "AC-2 未通过，缺空输入单元测试",
+  "blocking_issues": ["在 tests/test_foo.py 增加 test_foo_none()，断言 foo(None) == 0"]
+}

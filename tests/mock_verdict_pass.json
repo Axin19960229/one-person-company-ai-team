@@ -1,0 +1,11 @@
+{
+  "verdict": "PASS",
+  "pr": 2,
+  "checks": [
+    {"id": "AC-1", "result": "PASS", "evidence": "src/foo.py:7 对 None 返回 0"},
+    {"id": "AC-2", "result": "PASS", "evidence": "tests/test_foo.py:3 与 :8 两个用例"},
+    {"id": "AC-3", "result": "PASS", "evidence": "diff 中无 import 新增"}
+  ],
+  "summary": "全部 AC 通过，建议合并",
+  "blocking_issues": []
+}

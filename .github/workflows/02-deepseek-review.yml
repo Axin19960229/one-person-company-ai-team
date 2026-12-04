@@ -1,0 +1,75 @@
+name: "02 · DeepSeek 验收审查"
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 提取验收标准与 diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          ISSUE_NUM=$(printf '%s' "$PR_BODY" | grep -oE '#[0-9]+' | head -1 | tr -d '#')
+          if [ -z "$ISSUE_NUM" ]; then
+            echo "PR 正文必须包含 Refs #<工单号>，否则无法定位验收标准" >&2
+            exit 1
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUM}" --jq .body > /tmp/issue_body.md
+          git fetch origin "$BASE_REF" --quiet
+          git diff "origin/${BASE_REF}...HEAD" > /tmp/diff.txt
+          {
+            printf '# 验收标准（来自工单 #%s）\n' "$ISSUE_NUM"
+            cat /tmp/issue_body.md
+            printf '\n# 待审 diff\n'
+            cat /tmp/diff.txt
+          } > /tmp/review_input.md
+
+      - name: DeepSeek 生成验收结论
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          LLM_BASE_URL: ${{ vars.DEEPSEEK_BASE_URL }}
+        run: |
+          python scripts/llm_call.py --provider deepseek \
+            --system-file prompts/deepseek-reviewer.md \
+            --user-file /tmp/review_input.md > /tmp/verdict.json
+          python -c "import json; d=json.load(open('/tmp/verdict.json',encoding='utf-8')); assert d['verdict'] in ('PASS','FAIL')" || {
+            echo "DeepSeek 输出结构异常"; cat /tmp/verdict.json; exit 1; }
+
+      - name: 回写 VERDICT 并打状态
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            printf '<!-- AI-MSG v1 | role=deepseek | type=VERDICT -->\n'
+            cat /tmp/verdict.json
+          } > /tmp/comment.md
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --method POST -F body=@/tmp/comment.md
+          VERDICT=$(python -c "import json;print(json.load(open('/tmp/verdict.json',encoding='utf-8'))['verdict'])")
+          if [ "$VERDICT" = "PASS" ]; then
+            gh pr edit "$PR_NUMBER" --remove-label "status:review" --add-label "status:passed"
+          else
+            gh pr edit "$PR_NUMBER" --remove-label "status:review" --add-label "status:rejected"
+          fi

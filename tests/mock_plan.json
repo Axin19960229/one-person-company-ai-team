@@ -1,0 +1,24 @@
+{
+  "issue": 1,
+  "summary": "实现一个对空输入安全的 foo() 函数并补齐单元测试",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "实现 foo() 空输入保护",
+      "scope": "src/foo.py",
+      "priority": "P0"
+    },
+    {
+      "id": "T2",
+      "title": "补充单元测试",
+      "scope": "tests/test_foo.py",
+      "priority": "P1"
+    }
+  ],
+  "acceptance_criteria": [
+    "AC-1: foo(None) 返回 0，不抛异常",
+    "AC-2: tests/test_foo.py 至少覆盖空输入与正常输入两个用例",
+    "AC-3: 不引入新的第三方依赖"
+  ],
+  "blocking_questions": []
+}
