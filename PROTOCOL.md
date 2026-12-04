@@ -8,7 +8,7 @@
 
 | 岗位 | 承载方 | 核心职责 | 禁止事项 |
 |---|---|---|---|
-| 统筹经理 | Codex（OpenAI） | 拆解需求、定验收标准、派单、终审合并 | 不得在无 PASS 结论时合并 |
+| 统筹经理 | Codex（Kimi 驱动） | 拆解需求、定验收标准、派单、终审合并 | 不得在无 PASS 结论时合并 |
 | 执行员工 | WorkBuddy（本地 IDE） | 认领任务、写代码、提 PR、按驳回意见返工 | 不得改派单范围外文件 |
 | 验收员 | DeepSeek | 逐条核验验收标准、出 PASS/FAIL 与证据 | 不得给无证据的模糊评价 |
 | 老板 | 人类用户 | 提需求、处理升级争议、配置密钥 | 不参与日常流转 |
@@ -120,11 +120,13 @@ DeepSeek 必须逐条返回：
 
 ## 八、模型名配置（重要）
 
-`codex-mini-latest` 与 `gpt-5.1-codex-mini` 官方页面已标注停用。因此：
+统筹经理的**职位代号沿用 `Codex`**，但底层模型已由 OpenAI 全量替换为 **Kimi**。原因：OpenAI 官方支持的国家/地区不含中国大陆，平台访问被 Cloudflare 风控拦截；Kimi 提供中国大陆可直连的 OpenAI 兼容端点。因此：
 
-- 模型名不写入代码，统一由 `vars.CODEX_MODEL` / `vars.DEEPSEEK_MODEL` 配置。
-- DeepSeek 端点已核实：`https://api.deepseek.com/chat/completions`（兼容 OpenAI 格式）。
-- OpenAI 端点：`https://api.openai.com/v1/chat/completions`。
-- 若改用其他兼容供应商，只改变量，不改脚本。
+- 模型名不写入代码，统一由 `vars.KIMI_MODEL` / `vars.DEEPSEEK_MODEL` 配置。
+- Kimi 端点：`https://api.moonshot.cn/v1/chat/completions`（兼容 OpenAI 格式，实测 POST 无密钥返回 401）。
+- DeepSeek 端点：`https://api.deepseek.com/chat/completions`（兼容 OpenAI 格式）。
+- 密钥：`secrets.KIMI_API_KEY`（统筹侧）、`secrets.DEEPSEEK_API_KEY`（验收侧）。
+- `vars.KIMI_BASE_URL` / `vars.DEEPSEEK_BASE_URL` 留空时，脚本回退到上述默认端点。
+- 若再换其他兼容供应商，只改变量与密钥，不改脚本。
 
-来源：OpenAI Platform 模型页、DeepSeek API Docs（2026-12-03 查询）。
+来源：Kimi 开放平台《快速开始》《组织管理》《充值与限速》、DeepSeek API Docs、GitHub 仓库配置实测（2026-12-04 查询）。

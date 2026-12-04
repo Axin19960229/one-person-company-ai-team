@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""通用 LLM 调用器：同时适配 OpenAI(Codex) 与 DeepSeek，支持无密钥 mock 模式。
+"""通用 LLM 调用器：同时适配 Kimi(统筹经理) 与 DeepSeek(验收)，支持无密钥 mock 模式。
 
 用法示例：
-  python scripts/llm_call.py --provider openai --system-file prompts/codex-planner.md \
+  python scripts/llm_call.py --provider kimi --system-file prompts/codex-planner.md \
       --user-file /tmp/issue.md > /tmp/plan.json
   python scripts/llm_call.py --provider deepseek --system-file prompts/deepseek-reviewer.md \
       --user "$REVIEW_INPUT" > /tmp/verdict.json
@@ -21,11 +21,11 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 DEFAULT_BASE = {
-    "openai": "https://api.openai.com/v1",
+    "kimi": "https://api.moonshot.cn/v1",
     "deepseek": "https://api.deepseek.com",
 }
 DEFAULT_KEY_ENV = {
-    "openai": "OPENAI_API_KEY",
+    "kimi": "KIMI_API_KEY",
     "deepseek": "DEEPSEEK_API_KEY",
 }
 
@@ -50,12 +50,12 @@ def strip_fence(text: str) -> str:
 
 
 def resolve_model(provider: str, explicit: str | None) -> str:
-    # 模型名一律走环境变量，禁止硬编码（Codex 多个旧别名已停用）。
+    # 模型名一律走环境变量，禁止硬编码（旧别名会停用）。空串不视为有效值。
     if explicit:
         return explicit
-    if provider == "openai":
-        return os.environ.get("CODEX_MODEL", os.environ.get("LLM_MODEL", "gpt-4.1"))
-    return os.environ.get("DEEPSEEK_MODEL", os.environ.get("LLM_MODEL", "deepseek-chat"))
+    if provider == "kimi":
+        return os.environ.get("KIMI_MODEL") or os.environ.get("LLM_MODEL") or "kimi-k2.6"
+    return os.environ.get("DEEPSEEK_MODEL") or os.environ.get("LLM_MODEL") or "deepseek-chat"
 
 
 def call_llm(base_url: str, api_key: str, model: str, system: str, user: str) -> str:
@@ -94,8 +94,8 @@ def call_llm(base_url: str, api_key: str, model: str, system: str, user: str) ->
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="OpenAI/DeepSeek 通用调用器")
-    ap.add_argument("--provider", choices=["openai", "deepseek"], default="openai")
+    ap = argparse.ArgumentParser(description="Kimi/DeepSeek 通用调用器")
+    ap.add_argument("--provider", choices=["kimi", "deepseek"], default="kimi")
     ap.add_argument("--base-url", help="覆盖默认端点")
     ap.add_argument("--api-key-env", help="覆盖默认密钥环境变量名")
     ap.add_argument("--model", help="覆盖模型名（默认读环境变量）")

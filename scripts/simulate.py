@@ -31,11 +31,11 @@ def call_mock(provider: str, mock_file: str) -> dict:
 
 
 def main() -> int:
-    plan = call_mock("openai", "mock_plan.json")
+    plan = call_mock("kimi", "mock_plan.json")
     verdict_fail = call_mock("deepseek", "mock_verdict_fail.json")
-    gate_rework = call_mock("openai", "mock_gate_rework.json")
+    gate_rework = call_mock("kimi", "mock_gate_rework.json")
     verdict_pass = call_mock("deepseek", "mock_verdict_pass.json")
-    gate_merge = call_mock("openai", "mock_gate_merge.json")
+    gate_merge = call_mock("kimi", "mock_gate_merge.json")
 
     # 硬约束校验：任一 FAIL 不得放行；PASS 才允许 MERGE。
     assert verdict_fail["verdict"] == "FAIL"

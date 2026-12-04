@@ -24,13 +24,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: 统计返工轮次并生成决策
+      - name: 统计返工轮次并生成决策（Codex / Kimi 驱动）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.issue.number }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          CODEX_MODEL: ${{ vars.CODEX_MODEL }}
-          LLM_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          KIMI_API_KEY: ${{ secrets.KIMI_API_KEY }}
+          KIMI_MODEL: ${{ vars.KIMI_MODEL }}
+          LLM_BASE_URL: ${{ vars.KIMI_BASE_URL }}
           VERDICT_BODY: ${{ github.event.comment.body }}
         run: |
           REWORK_COUNT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
@@ -38,7 +38,7 @@ jobs:
           {
             printf '# DeepSeek 验收结论\n%s\n\n# 当前返工轮次\n%s\n' "$VERDICT_BODY" "$REWORK_COUNT"
           } > /tmp/gate_input.md
-          python scripts/llm_call.py --provider openai \
+          python scripts/llm_call.py --provider kimi \
             --system-file prompts/codex-gate.md \
             --user-file /tmp/gate_input.md > /tmp/gate.json
           python -c "import json; d=json.load(open('/tmp/gate.json',encoding='utf-8')); assert d['action'] in ('MERGE','REWORK','ESCALATE')" || {

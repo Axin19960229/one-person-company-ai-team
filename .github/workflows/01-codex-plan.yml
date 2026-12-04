@@ -19,16 +19,16 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Codex 生成拆解方案
+      - name: Codex（Kimi 驱动）生成拆解方案
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          CODEX_MODEL: ${{ vars.CODEX_MODEL }}
-          LLM_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          KIMI_API_KEY: ${{ secrets.KIMI_API_KEY }}
+          KIMI_MODEL: ${{ vars.KIMI_MODEL }}
+          LLM_BASE_URL: ${{ vars.KIMI_BASE_URL }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           printf '# 工单标题\n%s\n\n# 工单正文\n%s\n' "$ISSUE_TITLE" "$ISSUE_BODY" > /tmp/issue.md
-          python scripts/llm_call.py --provider openai \
+          python scripts/llm_call.py --provider kimi \
             --system-file prompts/codex-planner.md \
             --user-file /tmp/issue.md > /tmp/plan.json
           python -c "import json,sys; json.load(open('/tmp/plan.json',encoding='utf-8'))" || {
