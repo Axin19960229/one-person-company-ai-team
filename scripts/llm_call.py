@@ -55,7 +55,7 @@ def resolve_model(provider: str, explicit: str | None) -> str:
         return explicit
     if provider == "kimi":
         return os.environ.get("KIMI_MODEL") or os.environ.get("LLM_MODEL") or "kimi-k2.6"
-    return os.environ.get("DEEPSEEK_MODEL") or os.environ.get("LLM_MODEL") or "deepseek-chat"
+    return os.environ.get("DEEPSEEK_MODEL") or os.environ.get("LLM_MODEL") or "deepseek-flash"
 
 
 def call_llm(base_url: str, api_key: str, model: str, system: str, user: str) -> str:
